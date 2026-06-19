@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <title>首页 - 花语阁</title>
+    <link rel="stylesheet" href="./layui/css/layui.css">
+    <link rel="stylesheet" href="./xznstatic/css/common.css"/>
+    <link rel="stylesheet" href="./xznstatic/css/style.css"/>
+    <link rel="stylesheet" href="/wangshangchaoshi/css/flower-style.css">
+    <style>
+        html, body { height: 100%; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #fff8f0; margin: 0; padding: 0; }
+        #header { background: #fff; position: fixed; top: 0; left: 0; width: 100%; z-index: 999; }
+        .nav-top { display: flex; align-items: center; justify-content: space-between; padding: 0 20px; height: 36px; color: #fff; background-color: #d4738a; box-shadow: 0 2px 4px rgba(232,132,155,0.3); }
+        .nav-top-title { line-height: 36px; font-size: 16px; color: rgba(255, 255, 255, 0.9); padding: 0 10px; }
+        .navs { display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 20px; height: 60px; background: linear-gradient(135deg, #e8849b, #d4738a); box-shadow: 0 2px 8px rgba(232,132,155,0.3); }
+        .title { line-height: 40px; font-size: 24px; color: #fff; padding: 10px 20px 10px 0; font-weight: 700; letter-spacing: 2px; cursor: pointer; white-space: nowrap; }
+        .navs .list ul { display: flex; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
+        .navs li { display: inline-flex; align-items: center; line-height: 60px; padding: 0 14px; margin: 0 2px; color: rgba(255,255,255,0.92); font-size: 15px; border-radius: 20px; cursor: pointer; transition: all 0.3s ease; }
+        .navs li a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+        .navs li.current, .navs li:hover { background: rgba(255,255,255,0.18); color: #fff; }
+        #cartBadgeTop { background: #fff; color: #d4738a; border-radius: 50%; min-width: 18px; height: 18px; line-height: 18px; text-align: center; padding: 0 4px; font-size: 11px; display: none; }
+        #page-frame { margin-top: 96px; width: 100%; border: none; display: block; min-height: calc(100vh - 200px); }
+        #tabbar { padding: 30px 0; background-color: #e8849b; position: relative; z-index: 10; }
+        #tabbar .company, #tabbar .record, #tabbar .desc { color: #fff; text-align: center; line-height: 32px; }
+        .nav-error-toast { position: fixed; top: 120px; left: 50%; transform: translateX(-50%); background: #ff4444; color: white; padding: 12px 24px; border-radius: 24px; z-index: 10000; font-size: 14px; box-shadow: 0 4px 16px rgba(255,68,68,0.4); }
+        .top-login-btn { position: absolute; right: 20px; color: #fff; cursor: pointer; font-size: 14px; padding: 4px 12px; border: 1px solid rgba(255,255,255,0.5); border-radius: 14px; background: rgba(255,255,255,0.1); transition: all 0.3s; }
+        .top-login-btn:hover { background: rgba(255,255,255,0.25); }
+        @media (max-width: 768px) { .navs li { font-size: 13px; padding: 0 8px; } .title { font-size: 18px; padding-right: 8px; } }
+    </style>
+</head>
+<body>
+    <div id="header">
+        <div class="nav-top">
+            <div class="nav-top-title">{{ projectName }}</div>
+            <div></div>
+        </div>
+        <div class="navs">
+            <div class="title" onclick="navPage('./pages/home/home.html')">花语阁</div>
+            <div class="list">
+                <ul>
+                    <li class="current"><a href="javascript:navPage('./pages/home/home.html')" class="menumain">首页</a></li>
+                    <li v-for="(item,index) in indexNav" :key="index"><a :href="'javascript:navPage(\'' + item.url + '\')'" class="menumain">{{ item.name }}</a></li>
+                    <li><a href="javascript:centerPage();" class="menumain">个人中心</a></li>
+                    <li v-if="cartFlag"><a href="javascript:navPage('/wangshangchaoshi/cart.html')" class="menumain">购物车 <span id="cartBadgeTop"></span></a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <iframe id="page-frame" src="about:blank" scrolling="auto" frameborder="0"></iframe>
+
+    <div id="tabbar" class="tabbar">
+        <div class="company" style="padding: 0 10px; margin: 10px auto; font-size: 14px;">花语阁鲜花选购平台，提供鲜花选购、花卉科普、社区交流与智能推荐服务。</div>
+        <div class="record" style="padding: 0 10px; margin: 10px auto; color: rgba(255,255,255,0.78); font-size: 12px;">© 2026 Flower Gallery</div>
+        <div class="desc" style="padding: 0 10px; margin: 10px auto 30px; color: rgba(255,255,255,0.85); width: 40%; font-size: 14px;">愿每一束花，都把心意送到。</div>
+    </div>
+
+    <script src="./xznstatic/js/jquery-1.11.3.min.js"></script>
+    <script src="./layui/layui.js"></script>
+    <script src="./js/vue.js"></script>
+    <script src="./js/config.js"></script>
+    <script src="/wangshangchaoshi/js/flower-login.js"></script>
+    <script>
+        var vue1 = new Vue({ el: '#tabbar' });
+        var vue = new Vue({
+            el: '#header',
+            data: {
+                indexNav: indexNav,
+                cartFlag: true,
+                adminurl: adminurl,
+                projectName: projectName || '花语阁'
+            },
+            mounted: function() { this.bindClickOnLi(); },
+            methods: {
+                bindClickOnLi: function() {
+                    var ul = document.querySelector('.navs .list ul');
+                    if (!ul) return;
+                    ul.addEventListener('click', function(e) {
+                        var li = e.target.closest('li');
+                        if (!li) return;
+                        var allLi = ul.querySelectorAll('li');
+                        allLi.forEach(function(item) { item.classList.remove('current'); });
+                        li.classList.add('current');
+                    });
+                }
+            }
+        });
+
+        var currentPageUrl = '';
+        var navHistory = [];
+        var pageFrame = document.getElementById('page-frame');
+
+        pageFrame.addEventListener('load', function() {
+            try {
+                var doc = pageFrame.contentDocument || pageFrame.contentWindow.document;
+                if (doc) {
+                    var height = Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight, doc.body.offsetHeight, doc.documentElement.offsetHeight);
+                    pageFrame.style.height = Math.max(height, 600) + 'px';
+                }
+            } catch (e) {
+                pageFrame.style.height = '800px';
+            }
+        });
+
+        function navPage(url) {
+            if (!url || typeof url !== 'string') {
+                showNavError('无效的页面地址');
+                return;
+            }
+            if (/^https?:\/\//.test(url) && url.indexOf(window.location.host) === -1) {
+                showNavError('不允许跳转到外部站点');
+                return;
+            }
+            currentPageUrl = url;
+            if (navHistory.length === 0 || navHistory[navHistory.length - 1] !== url) {
+                navHistory.push(url);
+                if (navHistory.length > 50) navHistory.shift();
+            }
+            localStorage.setItem('iframeUrl', url);
+            updateNavHighlight(url);
+            pageFrame.src = url;
+        }
+
+        function updateNavHighlight(url) {
+            var allLi = document.querySelectorAll('.navs .list ul li');
+            allLi.forEach(function(li) {
+                li.classList.remove('current');
+                var link = li.querySelector('a');
+                if (!link) return;
+                var href = link.getAttribute('href') || '';
+                if (href.indexOf(url) >= 0 && url !== './pages/home/home.html') {
+                    li.classList.add('current');
+                }
+            });
+            if (url === './pages/home/home.html' || !url) {
+                var firstLi = document.querySelector('.navs .list ul li:first-child');
+                if (firstLi) firstLi.classList.add('current');
+            }
+        }
+
+        function showNavError(message) {
+            var toast = document.createElement('div');
+            toast.className = 'nav-error-toast';
+            toast.textContent = '提示：' + message;
+            document.body.appendChild(toast);
+            setTimeout(function() { toast.remove(); }, 3000);
+        }
+
+        function centerPage() {
+            if (window.FlowerApp && FlowerApp.isLoggedIn && FlowerApp.isLoggedIn()) {
+                var table = FlowerApp.userTable || 'yonghu';
+                navPage('./pages/' + table + '/center.html');
+            } else {
+                showLoginDialog(function() {
+                    navPage('./pages/yonghu/center.html');
+                });
+            }
+        }
+
+        function updateLoginStatus() {
+            var topBar = document.querySelector('.nav-top');
+            if (!topBar) return;
+            var existingBtn = document.querySelector('.top-login-btn');
+            if (existingBtn) existingBtn.remove();
+            if (window.FlowerApp && FlowerApp.isLoggedIn && FlowerApp.isLoggedIn()) {
+                var userBtn = document.createElement('span');
+                userBtn.className = 'top-login-btn';
+                userBtn.textContent = '已登录：' + (FlowerApp.userName || FlowerApp.userId || '用户');
+                userBtn.onclick = function() { navPage('./pages/yonghu/center.html'); };
+                topBar.appendChild(userBtn);
+            } else {
+                var loginBtn = document.createElement('span');
+                loginBtn.className = 'top-login-btn';
+                loginBtn.textContent = '登录/注册';
+                loginBtn.onclick = function() { showLoginDialog(); };
+                topBar.appendChild(loginBtn);
+            }
+        }
+
+        function updateCartBadge() {
+            var badge = document.getElementById('cartBadgeTop');
+            if (!badge) return;
+            if (!window.FlowerApp || !FlowerApp.isLoggedIn || !FlowerApp.isLoggedIn()) {
+                badge.style.display = 'none';
+                return;
+            }
+            try {
+                FlowerApp.authFetch('/wangshangchaoshi/cart/list').then(function(r) { return r.json(); }).then(function(result) {
+                    if (result.code !== 0 || !result.data) return;
+                    var list = result.data.list || result.data.records || [];
+                    if (list.length > 0) {
+                        badge.style.display = 'inline-block';
+                        badge.textContent = list.length > 99 ? '99+' : String(list.length);
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                }).catch(function() { badge.style.display = 'none'; });
+            } catch (e) {
+                badge.style.display = 'none';
+            }
+        }
+
+        (function() {
+            var urlParams = new URLSearchParams(window.location.search);
+            var targetPage = urlParams.get('page');
+            var initialUrl = targetPage ? decodeURIComponent(targetPage) : (localStorage.getItem('iframeUrl') || './pages/home/home.html');
+            navPage(initialUrl);
+            setTimeout(updateLoginStatus, 200);
+            setTimeout(updateCartBadge, 400);
+        })();
+    </script>
+</body>
+</html>

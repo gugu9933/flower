@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>确认订单 - 花语阁</title>
+    <link rel="stylesheet" href="/wangshangchaoshi/css/flower-style.css">
+</head>
+<body>
+<script>
+(function() {
+    if (window.top === window.self) {
+        window.location.replace('/wangshangchaoshi/front/front/index.html?page=' + encodeURIComponent(location.pathname + location.search));
+    }
+})();
+</script>
+
+<div class="checkout-page">
+    <div class="page-header">
+        <h2>确认订单</h2>
+    </div>
+
+    <div class="address-section">
+        <h3>收货地址</h3>
+        <div class="address-list" id="addressList">
+            <p style="color:#888;">正在加载地址...</p>
+        </div>
+        <button class="btn-add-address" onclick="showAddAddress()">+ 新增地址</button>
+    </div>
+
+    <div class="order-summary">
+        <h3>订单商品</h3>
+        <div id="orderItems"></div>
+    </div>
+
+    <div class="order-summary">
+        <h3>支付方式</h3>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <label style="display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--border);border-radius:12px;cursor:pointer;">
+                <input type="radio" name="payType" value="1" checked>
+                支付宝
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--border);border-radius:12px;cursor:pointer;">
+                <input type="radio" name="payType" value="2">
+                微信支付
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid var(--border);border-radius:12px;cursor:pointer;">
+                <input type="radio" name="payType" value="3">
+                银行卡
+            </label>
+        </div>
+    </div>
+
+    <button class="btn-submit-order" onclick="submitOrder()">提交订单并支付</button>
+</div>
+
+<script src="/wangshangchaoshi/front/front/js/jquery.js"></script>
+<script src="/wangshangchaoshi/js/flower-login.js"></script>
+<script src="/wangshangchaoshi/js/nav-helper.js"></script>
+<script src="/wangshangchaoshi/js/flower-image-resolver.js"></script>
+<script>
+const API_BASE = '/wangshangchaoshi';
+let selectedAddressId = null;
+let checkoutCartItems = [];
+let checkoutTotal = 0;
+
+function bootCheckout() {
+    requireLogin(function() {
+        loadAddresses();
+        loadCartItems();
+    });
+}
+
+async function loadAddresses() {
+    try {
+        const result = await FlowerApp.fetchJson(API_BASE + '/address/list', {
+            headers: getAuthHeaders()
+        });
+        if (result.code !== 0 || !result.data) {
+            document.getElementById('addressList').innerHTML = '<p style="color:#888;">地址加载失败</p>';
+            return;
+        }
+        const list = result.data.list || result.data.records || [];
+        let html = '';
+        list.forEach(function(addr, index) {
+            const isDefault = addr.isdefault === '是';
+            if ((isDefault || index === 0) && !selectedAddressId) {
+                selectedAddressId = addr.id;
+            }
+            const selected = selectedAddressId === addr.id;
+            html += '' +
+                '<div class="address-item' + (selected ? ' selected' : '') + '" onclick="selectAddress(' + addr.id + ')" id="addr_' + addr.id + '">' +
+                '<span class="addr-name">' + (addr.name || '') + '</span>' +
+                '<span class="addr-phone">' + (addr.phone || '') + '</span>' +
+                '<div class="addr-detail">' + (addr.address || '') + (isDefault ? ' <span style="color:var(--primary);font-size:12px;">[默认]</span>' : '') + '</div>' +
+                '</div>';
+        });
+        document.getElementById('addressList').innerHTML = html || '<p style="color:#888;">暂无收货地址，请先添加。</p>';
+    } catch (error) {
+        document.getElementById('addressList').innerHTML = '<p style="color:#888;">地址加载失败，请稍后重试。</p>';
+    }
+}
+
+function selectAddress(id) {
+    selectedAddressId = id;
+    document.querySelectorAll('.address-item').forEach(function(el) {
+        el.classList.remove('selected');
+    });
+    const selected = document.getElementById('addr_' + id);
+    if (selected) {
+        selected.classList.add('selected');
+    }
+}
+
+async function loadCartItems() {
+    try {
+        const result = await FlowerApp.fetchJson(API_BASE + '/cart/list', {
+            headers: getAuthHeaders()
+        });
+        if (result.code !== 0 || !result.data) {
+            document.getElementById('orderItems').innerHTML = '<p style="color:#888;">购物车为空</p>';
+            return;
+        }
+        checkoutCartItems = result.data.list || result.data.records || [];
+        if (!checkoutCartItems.length) {
+            document.getElementById('orderItems').innerHTML = '<p style="color:#888;">购物车为空</p>';
+            return;
+        }
+        checkoutTotal = 0;
+        let html = '';
+        checkoutCartItems.forEach(function(item) {
+            const subtotal = Number(item.price || 0) * Number(item.buynumber || 1);
+            checkoutTotal += subtotal;
+            const product = {
+                id: item.goodid || item.id,
+                shangpinmingcheng: item.goodname,
+                picture: item.picture
+            };
+            const imageUrl = resolveFlowerImage(product);
+            const fallback = getFlowerImageFallback(product);
+            html += '' +
+                '<div class="order-item">' +
+                '<img src="' + imageUrl + '" onerror="this.onerror=null;this.src=\'' + fallback + '\'">' +
+                '<div class="item-info">' +
+                '<div>' + (item.goodname || '') + '</div>' +
+                '<div style="color:var(--text-light);font-size:13px;">x' + (item.buynumber || 1) + '</div>' +
+                '</div>' +
+                '<div style="color:var(--primary);font-weight:700;">¥' + subtotal.toFixed(2) + '</div>' +
+                '</div>';
+        });
+        html += '<div style="text-align:right;padding:10px;font-size:16px;">合计：<span style="color:var(--primary);font-weight:700;font-size:20px;">¥' + checkoutTotal.toFixed(2) + '</span></div>';
+        document.getElementById('orderItems').innerHTML = html;
+    } catch (error) {
+        document.getElementById('orderItems').innerHTML = '<p style="color:#888;">购物车加载失败，请稍后重试。</p>';
+    }
+}
+
+function getSelectedPayType() {
+    const checked = document.querySelector('input[name="payType"]:checked');
+    return checked ? parseInt(checked.value, 10) : 1;
+}
+
+async function submitOrder() {
+    if (!selectedAddressId) {
+        alert('请选择收货地址');
+        return;
+    }
+    if (!checkoutCartItems.length) {
+        alert('购物车为空');
+        return;
+    }
+    try {
+        const checkoutResult = await FlowerApp.fetchJson(API_BASE + '/orders/checkout', {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+                addressId: selectedAddressId,
+                payType: getSelectedPayType()
+            })
+        });
+        if (checkoutResult.code !== 0 || !checkoutResult.data || !checkoutResult.data.length) {
+            alert(checkoutResult.msg || '提交订单失败');
+            return;
+        }
+        const orderId = checkoutResult.data[0].orderid;
+        const payResult = await FlowerApp.fetchJson(API_BASE + '/orders/pay', {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+                orderId: orderId,
+                payType: getSelectedPayType()
+            })
+        });
+        if (payResult.code === 0) {
+            alert(payResult.msg || '支付成功，订单已进入待审核');
+            goPage('/wangshangchaoshi/orders.html');
+        } else {
+            alert(payResult.msg || '支付失败');
+        }
+    } catch (error) {
+        alert('下单失败，请稍后重试');
+    }
+}
+
+function showAddAddress() {
+    const dialog = document.createElement('div');
+    dialog.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;';
+    dialog.innerHTML = '' +
+        '<div style="background:#fff;border-radius:18px;padding:24px;width:min(420px,100%);box-shadow:0 8px 32px rgba(0,0,0,0.2);">' +
+        '<h3 style="color:#E8849B;margin-bottom:16px;">新增收货地址</h3>' +
+        '<input id="addrName" placeholder="收货人姓名" style="width:100%;padding:10px;border:1px solid #f0e0d0;border-radius:8px;margin-bottom:10px;box-sizing:border-box;">' +
+        '<input id="addrPhone" placeholder="联系电话" style="width:100%;padding:10px;border:1px solid #f0e0d0;border-radius:8px;margin-bottom:10px;box-sizing:border-box;">' +
+        '<textarea id="addrDetail" placeholder="详细地址" style="width:100%;padding:10px;border:1px solid #f0e0d0;border-radius:8px;margin-bottom:16px;box-sizing:border-box;resize:none;height:70px;"></textarea>' +
+        '<label style="display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:14px;color:#666;">' +
+        '<input type="checkbox" id="addrDefault"> 设为默认地址' +
+        '</label>' +
+        '<div style="display:flex;gap:10px;justify-content:flex-end;">' +
+        '<button type="button" onclick="this.closest(\'body\').removeChild(this.closest(\'body\').lastChild)" style="padding:8px 18px;border:1px solid #ddd;background:white;border-radius:8px;cursor:pointer;">取消</button>' +
+        '<button type="button" onclick="saveAddress(this.closest(\'body\').lastChild)" style="padding:8px 18px;border:none;background:#E8849B;color:white;border-radius:8px;cursor:pointer;">保存</button>' +
+        '</div>' +
+        '</div>';
+    document.body.appendChild(dialog);
+}
+
+async function saveAddress(dialog) {
+    const name = document.getElementById('addrName').value.trim();
+    const phone = document.getElementById('addrPhone').value.trim();
+    const address = document.getElementById('addrDetail').value.trim();
+    const isdefault = document.getElementById('addrDefault').checked ? '是' : '否';
+    if (!name || !phone || !address) {
+        alert('请填写完整的地址信息');
+        return;
+    }
+    try {
+        const result = await FlowerApp.fetchJson(API_BASE + '/address/add', {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ name: name, phone: phone, address: address, isdefault: isdefault })
+        });
+        if (result.code === 0) {
+            document.body.removeChild(dialog);
+            selectedAddressId = null;
+            loadAddresses();
+        } else {
+            alert(result.msg || '保存地址失败');
+        }
+    } catch (error) {
+        alert('保存地址失败，请稍后重试');
+    }
+}
+
+bootCheckout();
+</script>
+</body>
+</html>

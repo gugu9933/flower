@@ -1,0 +1,48 @@
+# Tomcat
+server:
+  tomcat:
+    uri-encoding: UTF-8
+  port: 8080
+  servlet:
+    context-path: /wangshangchaoshi
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+spring:
+  datasource:
+    driverClassName: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/wangshangchaoshi?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: abc123
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/*.xml
+  typeAliasesPackage: com.entity
+  global-config:
+    id-type: 1
+    field-strategy: 2
+    db-column-underline: true
+    refresh-mapper: true
+    logic-delete-value: -1
+    logic-not-delete-value: 0
+    sql-injector: com.baomidou.mybatisplus.mapper.LogicSqlInjector
+  configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: false
+    call-setters-on-nulls: true
+    jdbc-type-for-null: 'null'
+
+ollama:
+  host: http://localhost:11434
+  model: qwen2.5:7b
+  embedding-model: nomic-embed-text
+  timeout: 120
+  temperature: 0.7
+  max-tokens: 2048
+
+bailian:
+  api-key: demo-key
+  endpoint: https://dashscope.aliyuncs.com/api/v1/services/aigc/text2image/image-synthesis
+  max-retry: 3
+  timeout: 60000

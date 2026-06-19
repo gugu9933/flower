@@ -1,0 +1,24 @@
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+*.log
+!.mvn/wrapper/maven-wrapper.jar
+
+# 前端 / Node
+node_modules/
+dist/
+.env.local
+.env.*.local
+
+# IDE 配置（IntelliJ / WebStorm）
+.idea/
+*.iml
+*.iws
+
+# 其他
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

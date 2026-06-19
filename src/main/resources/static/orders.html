@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>我的订单 - 花语阁</title>
+    <link rel="stylesheet" href="/wangshangchaoshi/css/flower-style.css">
+</head>
+<body>
+<script>
+(function() {
+    if (window.top === window.self) {
+        window.location.replace('/wangshangchaoshi/front/front/index.html?page=' + encodeURIComponent(location.pathname + location.search));
+    }
+})();
+</script>
+
+<div class="cart-page">
+    <div class="page-header">
+        <h2>我的订单</h2>
+    </div>
+    <div class="cart-list" id="orderList">
+        <p style="color:#888;text-align:center;padding:40px;">正在加载订单...</p>
+    </div>
+</div>
+
+<script src="/wangshangchaoshi/front/front/js/jquery.js"></script>
+<script src="/wangshangchaoshi/js/flower-login.js"></script>
+<script src="/wangshangchaoshi/js/nav-helper.js"></script>
+<script>
+const API_BASE = '/wangshangchaoshi';
+
+function bootOrders() {
+    requireLogin(loadOrders);
+}
+
+function getStatusColor(status) {
+    if (status === '待支付') return '#E67E22';
+    if (status === '待审核') return '#8E44AD';
+    if (status === '待发货') return 'var(--secondary)';
+    if (status === '已发货') return 'var(--accent)';
+    if (status === '已完成') return '#2E8B57';
+    if (status === '审核驳回') return '#C0392B';
+    if (status === '已取消') return '#999';
+    return 'var(--text-light)';
+}
+
+function renderOrderActions(order) {
+    const actions = [];
+    if (order.status === '待支付') {
+        actions.push('<button onclick="payOrder(\'' + order.orderid + '\')" style="padding:6px 14px;border:none;border-radius:16px;background:var(--primary);color:white;cursor:pointer;">立即支付</button>');
+        actions.push('<button onclick="cancelOrder(\'' + order.orderid + '\')" style="padding:6px 14px;border:1px solid #ddd;border-radius:16px;background:white;color:#666;cursor:pointer;">取消订单</button>');
+    }
+    if (order.status === '待审核') {
+        actions.push('<span style="padding:6px 14px;border-radius:16px;background:#f5eefb;color:#8E44AD;">已支付，等待审核</span>');
+        actions.push('<button onclick="cancelOrder(\'' + order.orderid + '\')" style="padding:6px 14px;border:1px solid #ddd;border-radius:16px;background:white;color:#666;cursor:pointer;">取消订单</button>');
+    }
+    if (order.status === '待发货') {
+        actions.push('<span style="padding:6px 14px;border-radius:16px;background:#eef9f1;color:#2E8B57;">审核通过，等待发货</span>');
+    }
+    if (order.status === '审核驳回') {
+        actions.push('<span style="padding:6px 14px;border-radius:16px;background:#fdeeee;color:#C0392B;">订单审核未通过</span>');
+    }
+    if (order.status === '已发货') {
+        actions.push('<button onclick="confirmOrder(\'' + order.orderid + '\')" style="padding:6px 14px;border:none;border-radius:16px;background:#2E8B57;color:white;cursor:pointer;">确认收货</button>');
+    }
+    return actions.join('');
+}
+
+async function loadOrders() {
+    try {
+        const result = await FlowerApp.fetchJson(API_BASE + '/orders/list', {
+            headers: getAuthHeaders()
+        });
+        if (result.code !== 0 || !result.data) {
+            document.getElementById('orderList').innerHTML = '<p style="color:#888;text-align:center;padding:40px;">订单加载失败</p>';
+            return;
+        }
+        const list = result.data.list || result.data.records || [];
+        if (!list.length) {
+            document.getElementById('orderList').innerHTML = '' +
+                '<p style="text-align:center;padding:60px;color:#888;">暂无订单<br><br>' +
+                '<a href="javascript:void(0)" onclick="goPage(\'/wangshangchaoshi/flower-select.html\')" style="display:inline-block;padding:10px 28px;background:var(--primary);color:white;border-radius:20px;text-decoration:none;margin-top:10px;">去选花</a></p>';
+            return;
+        }
+        const grouped = {};
+        list.forEach(function(order) {
+            if (!grouped[order.orderid]) grouped[order.orderid] = [];
+            grouped[order.orderid].push(order);
+        });
+
+        let html = '';
+        Object.keys(grouped).forEach(function(orderId) {
+            const items = grouped[orderId];
+            const first = items[0];
+            let total = 0;
+            const names = [];
+            items.forEach(function(item) {
+                total += Number(item.total || 0);
+                names.push((item.goodname || '') + ' x' + (item.buynumber || 1));
+            });
+            html += '' +
+                '<div class="order-item" style="flex-direction:column;align-items:flex-start;gap:10px;">' +
+                '<div style="display:flex;justify-content:space-between;width:100%;gap:16px;">' +
+                '<span style="font-weight:600;">' + names.join('，') + '</span>' +
+                '<span style="color:' + getStatusColor(first.status) + ';font-weight:600;">' + (first.status || '') + '</span>' +
+                '</div>' +
+                '<div style="display:flex;justify-content:space-between;width:100%;color:var(--text-light);font-size:13px;">' +
+                '<span>订单号：' + orderId + '</span>' +
+                '<span style="color:var(--primary);font-weight:700;">¥' + total.toFixed(2) + '</span>' +
+                '</div>' +
+                '<div style="font-size:12px;color:var(--text-light);">收货地址：' + (first.address || '') + '</div>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;">' + renderOrderActions(first) + '</div>' +
+                '</div>';
+        });
+        document.getElementById('orderList').innerHTML = html;
+    } catch (error) {
+        document.getElementById('orderList').innerHTML = '<p style="color:#888;text-align:center;padding:40px;">订单加载失败，请稍后重试。</p>';
+    }
+}
+
+async function payOrder(orderId) {
+    try {
+        const result = await FlowerApp.fetchJson(API_BASE + '/orders/pay', {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ orderId: orderId, payType: 1 })
+        });
+        alert(result.msg || (result.code === 0 ? '支付成功' : '支付失败'));
+        if (result.code === 0) {
+            loadOrders();
+        }
+    } catch (error) {
+        alert('支付失败，请稍后重试');
+    }
+}
+
+async function cancelOrder(orderId) {
+    if (!confirm('确认取消该订单吗？')) return;
+    try {
+        const result = await FlowerApp.fetchJson(API_BASE + '/orders/cancel/' + encodeURIComponent(orderId), {
+            method: 'POST',
+            headers: getAuthHeaders()
+        });
+        alert(result.msg || (result.code === 0 ? '订单已取消' : '取消失败'));
+        if (result.code === 0) {
+            loadOrders();
+        }
+    } catch (error) {
+        alert('取消失败，请稍后重试');
+    }
+}
+
+async function confirmOrder(orderId) {
+    try {
+        const result = await FlowerApp.fetchJson(API_BASE + '/orders/confirm/' + encodeURIComponent(orderId), {
+            method: 'POST',
+            headers: getAuthHeaders()
+        });
+        alert(result.msg || (result.code === 0 ? '确认收货成功' : '操作失败'));
+        if (result.code === 0) {
+            loadOrders();
+        }
+    } catch (error) {
+        alert('操作失败，请稍后重试');
+    }
+}
+
+bootOrders();
+</script>
+</body>
+</html>

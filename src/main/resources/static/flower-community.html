@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>花卉社区</title>
+    <link rel="stylesheet" href="/wangshangchaoshi/css/flower-style.css">
+    <style>
+        .community-page { max-width: 1000px; margin: 0 auto; padding: 24px; }
+        .page-header { border-bottom: 2px solid var(--primary-light); margin-bottom: 24px; }
+        .page-header h2 { color: var(--primary); font-size: 24px; margin-bottom: 8px; }
+        .page-header p { color: var(--text-light); }
+        .com-tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab { padding: 6px 16px; border-radius: 16px; border: 1px solid var(--border); cursor: pointer; font-size: 13px; background: white; }
+        .tab.active, .tab:hover { border-color: var(--primary); background: var(--primary); color: white; }
+        .post-list { display: flex; flex-direction: column; gap: 16px; }
+        .post-card { background: var(--bg-card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; cursor: pointer; }
+        .post-header { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+        .post-title { font-size: 18px; font-weight: 600; color: var(--text); }
+        .post-category { font-size: 12px; padding: 2px 10px; background: var(--primary-light); color: var(--primary); border-radius: 10px; white-space: nowrap; }
+        .post-content { font-size: 14px; color: var(--text-light); line-height: 1.7; margin-bottom: 12px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        .post-image { width: 100%; max-height: 240px; object-fit: cover; border-radius: 8px; margin-bottom: 12px; }
+        .post-meta { display: flex; gap: 20px; font-size: 13px; color: var(--text-light); flex-wrap: wrap; }
+        .btn-post { position: fixed; right: 24px; bottom: 80px; width: 56px; height: 56px; border: none; border-radius: 50%; background: var(--primary); color: white; font-size: 28px; cursor: pointer; box-shadow: 0 4px 16px rgba(232,132,155,0.4); z-index: 998; }
+        .post-form, .post-dialog { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 10000; justify-content: center; align-items: center; padding: 16px; }
+        .post-form.show, .post-dialog.show { display: flex; }
+        .form-box, .dialog-box { background: white; border-radius: 18px; width: min(760px, 100%); max-height: 88vh; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.18); display: flex; flex-direction: column; }
+        .form-scroll, .dialog-scroll { overflow-y: auto; padding: 24px; }
+        .dialog-scroll { max-height: calc(88vh - 96px); overscroll-behavior: contain; }
+        .dialog-header { position: sticky; top: 0; background: white; padding: 20px 24px 0; z-index: 2; }
+        .dialog-close { position: absolute; top: 18px; right: 18px; background: none; border: none; font-size: 24px; color: #999; cursor: pointer; }
+        .dialog-title { color: var(--primary); font-size: 24px; margin-bottom: 8px; padding-right: 36px; }
+        .dialog-tag { display: inline-block; padding: 4px 12px; background: var(--primary-light); color: var(--primary); border-radius: 14px; font-size: 12px; margin-bottom: 12px; }
+        .dialog-cover { width: 100%; max-height: 320px; object-fit: cover; border-radius: 12px; margin-bottom: 16px; }
+        .dialog-content { line-height: 1.9; color: #333; font-size: 15px; white-space: pre-wrap; }
+        .dialog-meta { display: flex; gap: 16px; flex-wrap: wrap; color: var(--text-light); font-size: 13px; padding: 16px 0; border-bottom: 1px solid #f0e0d0; }
+        .dialog-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 16px 0; border-bottom: 1px solid #f0e0d0; }
+        .dialog-actions .action-left { display: flex; gap: 10px; flex-wrap: wrap; }
+        .dialog-actions button, .comment-submit button, .btn-submit, .btn-cancel { border: none; border-radius: 20px; cursor: pointer; padding: 10px 18px; font-size: 14px; }
+        .btn-like { background: var(--primary-light); color: var(--primary); }
+        .btn-like.liked { background: var(--primary); color: #fff; }
+        .btn-refresh { background: #f6f6f6; color: #666; }
+        .comment-section { padding-top: 18px; }
+        .comment-section h3 { color: var(--text); font-size: 18px; margin-bottom: 14px; }
+        .comment-form textarea, .post-form input, .post-form textarea, .post-form select { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 14px; outline: none; }
+        .comment-form textarea { min-height: 96px; resize: vertical; }
+        .comment-submit { margin-top: 12px; display: flex; justify-content: flex-end; }
+        .comment-submit button, .btn-submit { background: var(--primary); color: white; }
+        .btn-cancel { background: #f5f5f5; color: var(--text); }
+        .comment-list { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; max-height: 360px; overflow-y: auto; padding-right: 4px; }
+        .comment-item { border: 1px solid #f3e4e8; border-radius: 12px; padding: 14px; background: #fffdfd; }
+        .comment-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; color: var(--text-light); font-size: 13px; flex-wrap: wrap; }
+        .comment-user { color: var(--primary); font-weight: 600; }
+        .comment-body { color: #333; line-height: 1.8; font-size: 14px; white-space: pre-wrap; }
+        .post-form .file-upload-btn { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border: 2px dashed var(--border); border-radius: 8px; cursor: pointer; color: var(--text-light); margin-bottom: 12px; }
+        .post-form .file-upload-btn.has-file { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+        .upload-preview { width: 100%; max-height: 180px; object-fit: contain; border-radius: 8px; margin-bottom: 8px; display: none; }
+        .btn-group { display: flex; gap: 10px; }
+        .loading, .empty { text-align: center; color: var(--text-light); padding: 48px 16px; }
+        @media (max-width: 768px) {
+            .community-page { padding: 16px; }
+            .post-header { flex-direction: column; }
+            .form-scroll, .dialog-scroll { padding: 18px; }
+            .dialog-header { padding: 18px 18px 0; }
+            .btn-post { right: 16px; bottom: 70px; }
+            .comment-list { max-height: 300px; }
+        }
+    </style>
+</head>
+<body>
+<script>
+(function() {
+    if (window.top === window.self) {
+        window.location.replace('/wangshangchaoshi/front/front/index.html?page=' + encodeURIComponent(location.pathname + location.search));
+    }
+})();
+</script>
+<div class="community-page">
+    <div class="page-header">
+        <h2>花卉社区</h2>
+        <p>分享你的养花故事、花束搭配、日常养护和送花经验。</p>
+    </div>
+    <div class="com-tabs">
+        <span class="tab active" data-category="all" onclick="filterPosts('all')">全部</span>
+        <span class="tab" data-category="养护知识" onclick="filterPosts('养护知识')">养护知识</span>
+        <span class="tab" data-category="花束分享" onclick="filterPosts('花束分享')">花束分享</span>
+        <span class="tab" data-category="空间插花" onclick="filterPosts('空间插花')">空间插花</span>
+        <span class="tab" data-category="花艺搭配" onclick="filterPosts('花艺搭配')">花艺搭配</span>
+        <span class="tab" data-category="科普答疑" onclick="filterPosts('科普答疑')">科普答疑</span>
+    </div>
+    <div class="post-list" id="postList"><div class="loading">正在加载帖子...</div></div>
+</div>
+<button class="btn-post" onclick="showPostForm()" title="发布帖子">+</button>
+<div class="post-form" id="postForm">
+    <div class="form-box">
+        <div class="form-scroll">
+            <h3>发布帖子</h3>
+            <input type="text" id="postTitle" placeholder="请输入标题">
+            <textarea id="postContent" placeholder="分享你的花卉故事、心得或经验..."></textarea>
+            <div class="file-upload-btn" id="fileUploadBtn" onclick="document.getElementById('postFileInput').click()">点击上传图片（可选）</div>
+            <input type="file" id="postFileInput" accept="image/*" onchange="previewUploadFile(this)" style="display:none;">
+            <img class="upload-preview" id="uploadPreview" alt="上传预览">
+            <select id="postCategory">
+                <option value="花束分享">花束分享</option>
+                <option value="养护知识">养护知识</option>
+                <option value="空间插花">空间插花</option>
+                <option value="花艺搭配">花艺搭配</option>
+                <option value="科普答疑">科普答疑</option>
+            </select>
+            <div class="btn-group">
+                <button class="btn-cancel" onclick="hidePostForm()">取消</button>
+                <button class="btn-submit" onclick="submitPost()">发布</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="post-dialog" id="postDialog">
+    <div class="dialog-box">
+        <div class="dialog-header">
+            <button class="dialog-close" onclick="closePostDialog()">&times;</button>
+            <div class="dialog-tag" id="dialogCategory"></div>
+            <h2 class="dialog-title" id="dialogTitle"></h2>
+        </div>
+        <div class="dialog-scroll" id="dialogScroll">
+            <img class="dialog-cover" id="dialogPicture" alt="帖子图片" style="display:none;">
+            <div class="dialog-content" id="dialogContent"></div>
+            <div class="dialog-meta" id="dialogMeta"></div>
+            <div class="dialog-actions">
+                <div class="action-left">
+                    <button class="btn-like" id="likeButton" onclick="likeCurrentPost()">点赞</button>
+                    <button class="btn-refresh" onclick="reloadCurrentComments()">刷新评论</button>
+                </div>
+                <div id="dialogStats" style="color:var(--text-light);font-size:13px;"></div>
+            </div>
+            <div class="comment-section">
+                <h3>评论区</h3>
+                <div class="comment-form">
+                    <textarea id="commentContent" placeholder="写下你的评论..." maxlength="500"></textarea>
+                    <div class="comment-submit"><button onclick="submitComment()">发表评论</button></div>
+                </div>
+                <div class="comment-list" id="commentList"><div class="loading">正在加载评论...</div></div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="/wangshangchaoshi/js/flower-login.js"></script>
+<script src="/wangshangchaoshi/js/nav-helper.js"></script>
+<script>
+const API_BASE = '/wangshangchaoshi';
+let currentCategory = 'all';
+let currentPostDetail = null;
+let currentComments = [];
+let currentPosts = [];
+
+function $(id) { return document.getElementById(id); }
+
+function escapeHtml(text) {
+    return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function normalizePicture(path) {
+    if (!path) return '';
+    if (/^(https?:|data:)/.test(path)) return path;
+    if (path.indexOf('/wangshangchaoshi/') === 0) return path;
+    if (path.indexOf('upload/') === 0) return API_BASE + '/' + path;
+    if (path.charAt(0) === '/') return API_BASE + path;
+    return API_BASE + '/upload/' + path;
+}
+
+function sortComments(comments) {
+    return (comments || []).slice().sort(function(a, b) {
+        const timeA = new Date(a.addtime || 0).getTime();
+        const timeB = new Date(b.addtime || 0).getTime();
+        return timeA - timeB;
+    });
+}
+
+function getCurrentUserId() {
+    const auth = FlowerApp.syncFromStorage();
+    return auth.userId ? String(auth.userId) : '';
+}
+
+function getLikeStorageKey(postId) {
+    return 'flower_post_like_' + (getCurrentUserId() || 'guest') + '_' + postId;
+}
+
+function hasLikedPost(postId) {
+    return localStorage.getItem(getLikeStorageKey(postId)) === '1';
+}
+
+function markPostLiked(postId) {
+    localStorage.setItem(getLikeStorageKey(postId), '1');
+}
+
+function updateLikeButtonState() {
+    const button = $('likeButton');
+    if (!button || !currentPostDetail) return;
+    const liked = hasLikedPost(currentPostDetail.id);
+    button.classList.toggle('liked', liked);
+    button.textContent = liked ? '已点赞' : '点赞';
+}
+
+function updateDialogStats() {
+    if (!currentPostDetail) return;
+    $('dialogStats').textContent = '点赞 ' + (currentPostDetail.likeCount || 0) + ' · 评论 ' + (currentPostDetail.commentCount || 0) + ' · 浏览 ' + (currentPostDetail.viewCount || 0);
+    updateLikeButtonState();
+}
+
+function filterPosts(category) {
+    currentCategory = category;
+    document.querySelectorAll('.tab').forEach(function(tab) {
+        tab.classList.toggle('active', tab.getAttribute('data-category') === category);
+    });
+    loadPosts();
+}
+
+async function loadPosts() {
+    try {
+        let url = API_BASE + '/flower_post/list?page=1&limit=100';
+        if (currentCategory !== 'all') {
+            url += '&category=' + encodeURIComponent(currentCategory);
+        }
+        const response = await fetch(url);
+        const result = await response.json();
+        if (result.code === 0 && result.data) {
+            currentPosts = result.data.list || result.data.records || [];
+            renderPosts(currentPosts);
+        } else {
+            currentPosts = [];
+            renderPosts([]);
+        }
+    } catch (error) {
+        currentPosts = [];
+        renderPosts([]);
+    }
+}
+
+function renderPosts(posts) {
+    if (!posts || !posts.length) {
+        $('postList').innerHTML = '<div class="empty">当前分类下还没有帖子。</div>';
+        return;
+    }
+    let html = '';
+    posts.forEach(function(post) {
+        const picture = normalizePicture(post.picture);
+        html += '' +
+            '<div class="post-card" onclick="viewPost(' + post.id + ')">' +
+            '<div class="post-header"><span class="post-title">' + escapeHtml(post.title) + '</span><span class="post-category">' + escapeHtml(post.category) + '</span></div>' +
+            (picture ? '<img class="post-image" src="' + picture + '" onerror="this.style.display=\'none\'">' : '') +
+            '<div class="post-content">' + escapeHtml(post.content) + '</div>' +
+            '<div class="post-meta">' +
+            '<span>作者：' + escapeHtml(post.username || '匿名') + '</span>' +
+            '<span>点赞 ' + (post.likeCount || 0) + '</span>' +
+            '<span>评论 ' + (post.commentCount || 0) + '</span>' +
+            '<span>浏览 ' + (post.viewCount || 0) + '</span>' +
+            '<span>' + escapeHtml(post.addtime || '') + '</span>' +
+            '</div></div>';
+    });
+    $('postList').innerHTML = html;
+}
+
+function showPostForm() {
+    requireLogin(function() {
+        $('postForm').classList.add('show');
+    });
+}
+
+function hidePostForm() {
+    $('postForm').classList.remove('show');
+    $('postTitle').value = '';
+    $('postContent').value = '';
+    $('postCategory').selectedIndex = 0;
+    $('postFileInput').value = '';
+    $('uploadPreview').style.display = 'none';
+    $('uploadPreview').src = '';
+    $('fileUploadBtn').classList.remove('has-file');
+    $('fileUploadBtn').textContent = '点击上传图片（可选）';
+}
+
+function previewUploadFile(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        $('uploadPreview').src = event.target.result;
+        $('uploadPreview').style.display = 'block';
+        $('fileUploadBtn').classList.add('has-file');
+        $('fileUploadBtn').textContent = '已选择：' + file.name;
+    };
+    reader.readAsDataURL(file);
+}
+
+async function uploadImage(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await FlowerApp.authFetch(API_BASE + '/file/upload', {
+        method: 'POST',
+        headers: {},
+        body: formData
+    });
+    const result = await response.json();
+    if (result.code === 0) {
+        return result.url || normalizePicture(result.file);
+    }
+    throw new Error(result.msg || '图片上传失败');
+}
+
+async function submitPost() {
+    const title = $('postTitle').value.trim();
+    const content = $('postContent').value.trim();
+    const category = $('postCategory').value;
+    if (!title || !content) {
+        alert('请填写标题和内容。');
+        return;
+    }
+    const submitButton = document.querySelector('.post-form .btn-submit');
+    submitButton.disabled = true;
+    submitButton.textContent = '发布中...';
+    try {
+        let picture = '';
+        const file = $('postFileInput').files && $('postFileInput').files[0];
+        if (file) {
+            picture = await uploadImage(file);
+        }
+        const result = await FlowerApp.fetchJson(API_BASE + '/flower_post/add', {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+                title: title,
+                content: content,
+                picture: picture,
+                category: category
+            })
+        });
+        if (result.code === 0) {
+            alert(result.msg || '发帖成功');
+            hidePostForm();
+            loadPosts();
+        } else if (result.code === 401) {
+            showLoginDialog(submitPost);
+        } else {
+            alert(result.msg || '发布失败');
+        }
+    } catch (error) {
+        alert('发布失败，请稍后重试。');
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = '发布';
+    }
+}
+
+function getPostById(id) {
+    return currentPosts.find(function(post) {
+        return Number(post.id) === Number(id);
+    }) || null;
+}
+
+async function viewPost(id) {
+    try {
+        const response = await fetch(API_BASE + '/flower_post/info/' + id);
+        const result = await response.json();
+        if (result.code === 0 && result.data) {
+            currentPostDetail = result.data;
+        } else {
+            alert(result.msg || '帖子不存在');
+            return;
+        }
+    } catch (error) {
+        currentPostDetail = getPostById(id);
+        if (!currentPostDetail) {
+            alert('帖子加载失败');
+            return;
+        }
+    }
+    $('dialogCategory').textContent = currentPostDetail.category || '';
+    $('dialogTitle').textContent = currentPostDetail.title || '';
+    $('dialogContent').textContent = currentPostDetail.content || '';
+    $('dialogMeta').innerHTML = '<span>用户ID ' + (currentPostDetail.userid || '-') + '</span><span>作者：' + escapeHtml(currentPostDetail.username || '匿名') + '</span><span>发布时间 ' + escapeHtml(currentPostDetail.addtime || '') + '</span>';
+    const picture = normalizePicture(currentPostDetail.picture);
+    if (picture) {
+        $('dialogPicture').src = picture;
+        $('dialogPicture').style.display = 'block';
+    } else {
+        $('dialogPicture').style.display = 'none';
+    }
+    $('postDialog').classList.add('show');
+    $('dialogScroll').scrollTop = 0;
+    $('commentContent').value = '';
+    await loadComments(id);
+    updateDialogStats();
+    $('dialogScroll').scrollTop = 0;
+}
+
+function closePostDialog() {
+    $('postDialog').classList.remove('show');
+    currentPostDetail = null;
+    currentComments = [];
+}
+
+async function loadComments(postId) {
+    try {
+        const response = await fetch(API_BASE + '/flower_comment/list?postId=' + encodeURIComponent(postId) + '&page=1&limit=500');
+        const result = await response.json();
+        if (result.code === 0 && result.data) {
+            const list = result.data.list || result.data.records || [];
+            currentComments = sortComments(list);
+        } else {
+            currentComments = [];
+        }
+    } catch (error) {
+        currentComments = [];
+    }
+    if (currentPostDetail) {
+        currentPostDetail.commentCount = currentComments.length;
+    }
+    renderComments(currentComments);
+}
+
+function renderComments(comments) {
+    if (!comments || !comments.length) {
+        $('commentList').innerHTML = '<div class="empty">暂无评论，欢迎发表第一条评论。</div>';
+        return;
+    }
+    let html = '';
+    comments.forEach(function(comment) {
+        html += '' +
+            '<div class="comment-item">' +
+            '<div class="comment-head"><span class="comment-user">' + escapeHtml(comment.username || '匿名用户') + '</span><span>用户ID ' + (comment.userid || '-') + ' · ' + escapeHtml(comment.addtime || '') + '</span></div>' +
+            '<div class="comment-body">' + escapeHtml(comment.content || '') + '</div>' +
+            '</div>';
+    });
+    $('commentList').innerHTML = html;
+    $('commentList').scrollTop = $('commentList').scrollHeight;
+}
+
+function reloadCurrentComments() {
+    if (currentPostDetail) {
+        loadComments(currentPostDetail.id);
+    }
+}
+
+async function likeCurrentPost() {
+    if (!currentPostDetail) return;
+    if (hasLikedPost(currentPostDetail.id)) {
+        updateLikeButtonState();
+        alert('你已经点过赞了。');
+        return;
+    }
+    requireLogin(async function() {
+        try {
+            const result = await FlowerApp.fetchJson(API_BASE + '/flower_post/like/' + currentPostDetail.id, {
+                method: 'POST',
+                headers: getAuthHeaders()
+            });
+            if (result.code === 0) {
+                currentPostDetail = result.data || currentPostDetail;
+                markPostLiked(currentPostDetail.id);
+                updateDialogStats();
+                loadPosts();
+            } else if (result.code === 401) {
+                showLoginDialog(likeCurrentPost);
+            } else {
+                alert(result.msg || '点赞失败');
+            }
+        } catch (error) {
+            alert('点赞失败，请稍后重试。');
+        }
+    });
+}
+
+async function submitComment() {
+    if (!currentPostDetail) return;
+    const content = $('commentContent').value.trim();
+    if (!content) {
+        alert('请输入评论内容。');
+        return;
+    }
+    requireLogin(async function() {
+        try {
+            const result = await FlowerApp.fetchJson(API_BASE + '/flower_comment/add', {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({
+                    postId: currentPostDetail.id,
+                    content: content
+                })
+            });
+            if (result.code === 0) {
+                $('commentContent').value = '';
+                await loadComments(currentPostDetail.id);
+                updateDialogStats();
+                loadPosts();
+            } else if (result.code === 401) {
+                showLoginDialog(submitComment);
+            } else {
+                alert(result.msg || '评论失败');
+            }
+        } catch (error) {
+            alert('评论失败，请稍后重试。');
+        }
+    });
+}
+
+$('postDialog').addEventListener('click', function(event) {
+    if (event.target === this) closePostDialog();
+});
+$('postForm').addEventListener('click', function(event) {
+    if (event.target === this) hidePostForm();
+});
+
+loadPosts();
+</script>
+</body>
+</html>

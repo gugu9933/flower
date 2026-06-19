@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <title>前台登录跳转</title>
+</head>
+<body>
+<script>
+(function() {
+    var target = '/wangshangchaoshi/front/front/index.html';
+    var page = encodeURIComponent('/wangshangchaoshi/front/front/pages/home/home.html');
+    window.location.replace(target + '?page=' + page);
+})();
+</script>
+</body>
+</html>

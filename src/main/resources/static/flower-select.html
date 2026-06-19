@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>智能鲜花选购平台</title>
+    <link rel="stylesheet" href="/wangshangchaoshi/css/flower-style.css">
+</head>
+<body>
+
+<script>
+(function() {
+    if (window.top === window.self) {
+        window.location.replace('/wangshangchaoshi/front/front/index.html?page=' + encodeURIComponent(location.pathname + location.search));
+    }
+})();
+</script>
+
+<div class="flower-select-platform">
+    <div class="select-header">
+        <h2>智能鲜花选购平台</h2>
+        <p>告诉我们送花场景、预算和偏好，系统会先筛选，再给出更贴近实际需求的推荐理由。</p>
+    </div>
+
+    <div class="select-filters">
+        <div class="filter-group filter-search-group" style="min-width:220px;flex:1.2;">
+            <label>关键词搜索</label>
+            <input id="keyword" type="text" placeholder="搜索花名、用途、风格，如：玫瑰、毕业、温柔" oninput="onFilterChange()" style="width:100%;height:44px;border:1px solid #f0d3d9;border-radius:12px;padding:0 14px;box-sizing:border-box;">
+        </div>
+        <div class="filter-group">
+            <label>赠送场景</label>
+            <select id="occasion" onchange="onFilterChange()">
+                <option value="">不限场景</option>
+                <option value="表白">表白</option>
+                <option value="生日">生日</option>
+                <option value="求婚">求婚</option>
+                <option value="母亲节">母亲节</option>
+                <option value="探望">探望</option>
+                <option value="婚礼">婚礼</option>
+                <option value="道歉">道歉</option>
+                <option value="毕业">毕业</option>
+                <option value="纪念日">纪念日</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>预算范围</label>
+            <select id="budget" onchange="onFilterChange()">
+                <option value="">不限预算</option>
+                <option value="0-50">50 元以内</option>
+                <option value="50-100">50-100 元</option>
+                <option value="100-200">100-200 元</option>
+                <option value="200-500">200-500 元</option>
+                <option value="500+">500 元以上</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>赠送对象</label>
+            <select id="targetPerson" onchange="onFilterChange()">
+                <option value="">不限对象</option>
+                <option value="恋人">恋人</option>
+                <option value="母亲">母亲</option>
+                <option value="朋友">朋友</option>
+                <option value="老师">老师</option>
+                <option value="长辈">长辈</option>
+                <option value="自己">自己</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>偏好花卉</label>
+            <select id="preference" onchange="onFilterChange()">
+                <option value="">不限花种</option>
+                <option value="玫瑰">玫瑰</option>
+                <option value="百合">百合</option>
+                <option value="康乃馨">康乃馨</option>
+                <option value="向日葵">向日葵</option>
+                <option value="满天星">满天星</option>
+                <option value="郁金香">郁金香</option>
+                <option value="雏菊">雏菊</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label>排序方式</label>
+            <select id="sortBy" onchange="onFilterChange()">
+                <option value="match_desc">智能匹配优先</option>
+                <option value="price_asc">价格从低到高</option>
+                <option value="price_desc">价格从高到低</option>
+                <option value="sales_desc">销量最高</option>
+                <option value="newest">最新上架</option>
+            </select>
+        </div>
+        <button class="btn-recommend" onclick="getAIRecommend()">刷新 AI 推荐</button>
+    </div>
+
+    <div id="filterSummary" style="margin:0 0 16px;color:#777;font-size:14px;"></div>
+
+    <div class="select-main">
+        <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+                <h3 style="margin:0;color:#444;font-size:20px;">筛选结果</h3>
+                <span id="resultCount" style="color:#999;font-size:14px;"></span>
+            </div>
+            <div class="product-grid" id="productGrid">
+                <div class="loading" style="grid-column:1/-1;text-align:center;padding:40px;color:#888;">加载中...</div>
+            </div>
+        </div>
+        <div class="ai-recommend-panel" id="aiPanel">
+            <div class="panel-header">AI 推荐说明</div>
+            <div class="panel-content" id="aiRecommendContent">
+                <p style="color:#888;font-size:13px;text-align:center;padding:20px;">左侧负责根据条件筛选商品，右侧负责解释“为什么推荐这些花礼”。点击“刷新 AI 推荐”后会基于当前筛选条件重新排序并生成理由。</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/wangshangchaoshi/js/flower-login.js"></script>
+<script src="/wangshangchaoshi/js/flower-image-resolver.js"></script>
+<script src="/wangshangchaoshi/js/flower-select.js"></script>
+<script src="/wangshangchaoshi/js/ai-assistant.js"></script>
+<script src="/wangshangchaoshi/js/nav-helper.js"></script>
+</body>
+</html>

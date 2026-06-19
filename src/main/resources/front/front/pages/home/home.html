@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>花语阁 - 首页</title>
+<meta name="renderer" content="webkit">
+<meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="../../layui/css/layui.css">
+<link href="https://cdn.jsdelivr.net/npm/swiper@5.4.5/css/swiper.min.css" rel="stylesheet">
+<link rel="stylesheet" href="../../xznstatic/css/common.css"/>
+<link rel="stylesheet" href="../../xznstatic/css/style.css"/>
+<link rel="stylesheet" href="/wangshangchaoshi/css/flower-style.css">
+<style>
+    * { box-sizing: border-box; }
+    .home-page {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 0 40px 0;
+        font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+
+    .home-banner {
+        margin-bottom: 32px;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+    }
+    .home-banner .swiper-container img {
+        width: 100%;
+        height: 400px;
+        object-fit: cover;
+    }
+    .home-banner .swiper-pagination-bullet {
+        background: #fff;
+        opacity: 0.6;
+    }
+    .home-banner .swiper-pagination-bullet-active {
+        background: #E8849B;
+        opacity: 1;
+    }
+
+    .section-title {
+        font-size: 22px;
+        font-weight: 700;
+        color: #E8849B;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #F5D5E0;
+        position: relative;
+    }
+    .section-title::after {
+        content: '';
+        position: absolute;
+        bottom: -2px;
+        left: 0;
+        width: 60px;
+        height: 2px;
+        background: #E8849B;
+    }
+
+    .category-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 32px;
+    }
+    .category-item {
+        text-align: center;
+        padding: 24px 16px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    .category-item:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(232,132,155,0.2);
+    }
+    .category-item .icon {
+        font-size: 42px;
+        margin-bottom: 12px;
+        display: block;
+    }
+    .category-item h3 {
+        color: #E8849B;
+        font-size: 18px;
+        margin-bottom: 6px;
+    }
+    .category-item p {
+        color: #888;
+        font-size: 13px;
+    }
+
+    .product-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 32px;
+    }
+    .product-card {
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    .product-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(232,132,155,0.2);
+    }
+    .product-card img {
+        width: 100%;
+        height: 220px;
+        object-fit: cover;
+    }
+    .p-info {
+        padding: 14px;
+    }
+    .p-info h4 {
+        color: #333;
+        font-size: 16px;
+        margin: 0 0 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .p-price {
+        color: #E8849B;
+        font-size: 20px;
+        font-weight: 700;
+        margin-bottom: 12px;
+    }
+    .p-actions {
+        display: flex;
+        gap: 8px;
+    }
+    .p-actions button {
+        flex: 1;
+        border: none;
+        border-radius: 18px;
+        padding: 10px 0;
+        cursor: pointer;
+        font-size: 13px;
+    }
+    .btn-cart {
+        background: #F5D5E0;
+        color: #E8849B;
+    }
+    .btn-buy {
+        background: #E8849B;
+        color: #fff;
+    }
+    .hot-badge {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 10px;
+        color: #fff;
+    }
+    .hot-badge.top1 { background: #FF6B6B; }
+    .hot-badge.top2 { background: #FFA94D; }
+    .hot-badge.top3 { background: #FFD43B; color: #8A5B00; }
+
+    .info-row {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+        margin-bottom: 32px;
+    }
+    .info-card {
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        padding: 20px;
+    }
+    .info-card ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+    .info-card li {
+        padding: 10px 0;
+        border-bottom: 1px dashed #f1d7df;
+        color: #555;
+        cursor: pointer;
+    }
+    .info-card li:last-child { border-bottom: none; }
+
+    .scene-scroll {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 16px;
+    }
+    .scene-card {
+        position: relative;
+        height: 220px;
+        border-radius: 14px;
+        overflow: hidden;
+        cursor: pointer;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    .scene-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .scene-card .overlay {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        color: white;
+        padding: 16px 14px;
+        background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.65) 100%);
+        font-weight: 600;
+    }
+
+    .loading-text {
+        text-align: center;
+        color: #888;
+        padding: 40px;
+        grid-column: 1 / -1;
+    }
+
+    @media (max-width: 992px) {
+        .category-grid, .product-grid { grid-template-columns: repeat(2, 1fr); }
+        .scene-scroll { grid-template-columns: repeat(2, 1fr); }
+        .info-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+        .category-grid, .product-grid, .scene-scroll { grid-template-columns: 1fr; }
+        .home-banner .swiper-container img { height: 240px; }
+    }
+</style>
+</head>
+<body>
+<div class="home-page">
+    <div class="home-banner">
+        <div class="swiper-container" id="bannerSwiper">
+            <div class="swiper-wrapper">
+                <div class="swiper-slide"><img src="/wangshangchaoshi/upload/1615036163640.jpg" alt="红玫瑰花束"></div>
+                <div class="swiper-slide"><img src="/wangshangchaoshi/upload/1615036189919.jpg" alt="百合花束"></div>
+                <div class="swiper-slide"><img src="/wangshangchaoshi/upload/1615036215497.jpg" alt="向日葵花束"></div>
+            </div>
+            <div class="swiper-pagination"></div>
+        </div>
+    </div>
+
+    <div class="section-title">花礼分类</div>
+    <div class="category-grid">
+        <div class="category-item" onclick="goPage('/wangshangchaoshi/flower-select.html?preference=玫瑰')">
+            <span class="icon">🌹</span>
+            <h3>玫瑰花束</h3>
+            <p>表白、纪念日、求婚</p>
+        </div>
+        <div class="category-item" onclick="goPage('/wangshangchaoshi/flower-select.html?preference=百合')">
+            <span class="icon">💐</span>
+            <h3>百合花束</h3>
+            <p>婚礼、祝福、探望</p>
+        </div>
+        <div class="category-item" onclick="goPage('/wangshangchaoshi/flower-select.html?preference=康乃馨')">
+            <span class="icon">🌷</span>
+            <h3>康乃馨花礼</h3>
+            <p>母亲节、长辈祝福</p>
+        </div>
+        <div class="category-item" onclick="goPage('/wangshangchaoshi/flower-select.html?preference=向日葵')">
+            <span class="icon">🌻</span>
+            <h3>向日葵花束</h3>
+            <p>毕业、升学、鼓励</p>
+        </div>
+    </div>
+
+    <div class="section-title">热销推荐</div>
+    <div class="product-grid" id="hotProducts">
+        <div class="loading-text">加载中...</div>
+    </div>
+
+    <div class="info-row">
+        <div class="info-card">
+            <div style="font-size:18px;font-weight:700;color:#E8849B;margin-bottom:12px;">花卉养护小贴士</div>
+            <ul>
+                <li onclick="goPage('/wangshangchaoshi/flower-wiki.html?tag=玫瑰')">玫瑰养护：斜剪根部、每日换水、避免阳光直晒</li>
+                <li onclick="goPage('/wangshangchaoshi/flower-wiki.html?tag=百合')">百合养护：去除花粉、花瓶水位保持 1/3</li>
+                <li onclick="goPage('/wangshangchaoshi/flower-wiki.html?tag=向日葵')">向日葵养护：保持清洁水质，环境通风</li>
+                <li onclick="goPage('/wangshangchaoshi/flower-wiki.html?tag=康乃馨')">康乃馨养护：浅水养护，勤修花脚</li>
+                <li onclick="goPage('/wangshangchaoshi/flower-wiki.html?tag=养护')">通用建议：远离水果，避免空调直吹</li>
+            </ul>
+        </div>
+        <div class="info-card">
+            <div style="font-size:18px;font-weight:700;color:#E8849B;margin-bottom:12px;">最新公告</div>
+            <ul id="newsList">
+                <li style="color:#888;">加载中...</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="section-title">场景化推荐</div>
+    <div class="scene-scroll">
+        <div class="scene-card" onclick="goPage('/wangshangchaoshi/flower-select.html?occasion=表白')">
+            <img src="/wangshangchaoshi/upload/1615036163640.jpg" alt="表白花束">
+            <div class="overlay">表白专区</div>
+        </div>
+        <div class="scene-card" onclick="goPage('/wangshangchaoshi/flower-select.html?occasion=生日')">
+            <img src="/wangshangchaoshi/upload/1615550319115.jpg" alt="生日花束">
+            <div class="overlay">生日祝福</div>
+        </div>
+        <div class="scene-card" onclick="goPage('/wangshangchaoshi/flower-select.html?occasion=母亲节')">
+            <img src="/wangshangchaoshi/upload/1615036201218.jpg" alt="母亲节花礼">
+            <div class="overlay">母亲节花礼</div>
+        </div>
+        <div class="scene-card" onclick="goPage('/wangshangchaoshi/flower-select.html?occasion=求婚')">
+            <img src="/wangshangchaoshi/upload/1615550360764.jpg" alt="求婚花束">
+            <div class="overlay">求婚专用</div>
+        </div>
+        <div class="scene-card" onclick="goPage('/wangshangchaoshi/flower-select.html?occasion=毕业')">
+            <img src="/wangshangchaoshi/upload/1615036215497.jpg" alt="毕业花束">
+            <div class="overlay">毕业季</div>
+        </div>
+    </div>
+</div>
+
+<script src="../../xznstatic/js/jquery-1.11.3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/swiper@5.4.5/js/swiper.min.js"></script>
+<script src="../../js/vue.js"></script>
+<script src="../../js/config.js"></script>
+<script src="../../modules/config.js"></script>
+<script src="../../js/utils.js"></script>
+<script src="/wangshangchaoshi/js/flower-login.js"></script>
+<script src="/wangshangchaoshi/js/flower-image-resolver.js"></script>
+<script>
+function goPage(url) {
+    try {
+        if (typeof navPage === 'function') {
+            navPage(url);
+        } else if (window.top !== window.self && typeof window.top.navPage === 'function') {
+            window.top.navPage(url);
+        } else {
+            window.location.href = url;
+        }
+    } catch (e) {
+        window.location.href = url;
+    }
+}
+
+(function() {
+    setTimeout(function() {
+        if (typeof Swiper !== 'undefined' && document.getElementById('bannerSwiper')) {
+            new Swiper('#bannerSwiper', {
+                loop: true,
+                autoplay: { delay: 3000, disableOnInteraction: false },
+                pagination: { el: '.swiper-pagination', clickable: true }
+            });
+        }
+        loadHotProducts();
+        loadNews();
+    }, 100);
+})();
+
+function loadHotProducts() {
+    $.get('/wangshangchaoshi/shangpinxinxi/list', { page: 1, limit: 8 }, function(res) {
+        if (res.code === 0 && res.data && res.data.list) {
+            var html = '';
+            res.data.list.forEach(function(p, idx) {
+                var product = {
+                    id: p.id,
+                    shangpinmingcheng: p.shangpinmingcheng,
+                    shangpinfenlei: p.shangpinfenlei,
+                    tupian: p.tupian
+                };
+                var name = (p.shangpinmingcheng || '未命名花束').replace(/'/g, "\\'");
+                var img = resolveFlowerImage(product).replace(/'/g, "\\'");
+                var fallback = getFlowerImageFallback(product).replace(/'/g, "\\'");
+                var price = parseFloat(p.price || p.shangpinjiage || 99);
+                var encName = encodeURIComponent(p.shangpinmingcheng || '');
+                html +=
+                '<div class="product-card" onclick="goPage(\'/wangshangchaoshi/flower-select.html?preference=' + encName + '\')">' +
+                    '<img src="' + img + '" alt="' + name + '" onerror="this.onerror=null;this.src=\'' + fallback + '\'">' +
+                    '<div class="p-info">' +
+                        '<h4>' + name +
+                        (idx < 3 ? '<span class="hot-badge ' + ['top1', 'top2', 'top3'][idx] + '">TOP' + (idx + 1) + '</span>' : '') +
+                        '</h4>' +
+                        '<div class="p-price">￥' + price.toFixed(2) + '</div>' +
+                        '<div class="p-actions" onclick="event.stopPropagation();">' +
+                            '<button class="btn-cart" onclick="handleAddCart(' + p.id + ',\'' + name + '\',\'' + img + '\',' + price + ')">加入购物车</button>' +
+                            '<button class="btn-buy" onclick="handleAddCart(' + p.id + ',\'' + name + '\',\'' + img + '\',' + price + ');goPage(\'/wangshangchaoshi/cart.html\');">立即购买</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+            });
+            $('#hotProducts').html(html);
+        } else {
+            $('#hotProducts').html('<div class="loading-text">暂无商品数据</div>');
+        }
+    }).fail(function() {
+        $('#hotProducts').html('<div class="loading-text">加载失败，请刷新重试</div>');
+    });
+}
+
+function loadNews() {
+    $.get('/wangshangchaoshi/news/list', { page: 1, limit: 5 }, function(res) {
+        if (res.code === 0 && res.data && res.data.list) {
+            var html = '';
+            res.data.list.forEach(function(n) {
+                html += '<li onclick="goPage(\'../news/detail.html?id=' + n.id + '\')">📙 ' + (n.title || n.biaoti || '公告') + '</li>';
+            });
+            if (!html) html = '<li style="color:#888;">暂无公告</li>';
+            $('#newsList').html(html);
+        }
+    }).fail(function() {
+        $('#newsList').html('<li style="color:#888;">加载失败</li>');
+    });
+}
+
+function handleAddCart(id, name, img, price) {
+    if (typeof addToCartFlower === 'function') {
+        addToCartFlower(id, name, img, price);
+    }
+}
+</script>
+</body>
+</html>

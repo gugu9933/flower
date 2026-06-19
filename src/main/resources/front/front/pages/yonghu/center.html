@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <title>个人中心 - 花语阁</title>
+    <link rel="stylesheet" href="../../layui/css/layui.css">
+    <link rel="stylesheet" href="../../css/style.css" />
+    <link rel="stylesheet" href="../../css/theme.css" />
+    <link rel="stylesheet" href="../../css/common.css" />
+    <link rel="stylesheet" href="/wangshangchaoshi/css/flower-style.css">
+    <style>
+        * { box-sizing: border-box; }
+        body { background: #fff8f0; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+        .center-page { max-width: 1000px; margin: 0 auto; padding: 20px; }
+        .center-header { text-align: center; padding: 24px; margin-bottom: 24px; background: linear-gradient(135deg, #e8849b, #d4738a); border-radius: 16px; color: #fff; box-shadow: 0 4px 16px rgba(232, 132, 155, 0.3); }
+        .center-header h2 { font-size: 26px; font-weight: 700; margin: 0 0 4px; letter-spacing: 2px; }
+        .center-header p { font-size: 14px; opacity: 0.88; margin: 0; }
+        .center-body { display: flex; gap: 20px; }
+        .center-sidebar { width: 180px; flex-shrink: 0; background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); overflow: hidden; }
+        .sidebar-title { padding: 16px; font-size: 16px; font-weight: 600; color: #e8849b; border-bottom: 1px solid #f5d5e0; text-align: center; }
+        .center-sidebar .layui-nav-tree { width: 100%; background: transparent; }
+        .center-sidebar .layui-nav { position: inherit; }
+        .center-sidebar .layui-nav-tree .layui-nav-item { height: 48px; line-height: 48px; font-size: 15px; color: #555; border-width: 0; background-color: transparent; text-align: center; transition: all 0.3s; }
+        .center-sidebar .layui-nav-tree .layui-nav-bar { height: 48px !important; opacity: 0 !important; }
+        .center-sidebar .layui-nav-tree .layui-nav-item.layui-this,
+        .center-sidebar .layui-nav-tree .layui-nav-item:hover { font-size: 16px; color: #fff; background-color: #e8849b; border-radius: 8px; margin: 4px 8px; height: 42px; line-height: 42px; }
+        .center-sidebar .layui-nav-tree .layui-nav-item a { line-height: inherit; height: auto; background-color: inherit; color: inherit; text-decoration: none; padding: 0; }
+        .center-content { flex: 1; background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); padding: 24px; }
+        .section-title { font-size: 18px; font-weight: 600; color: #e8849b; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #f5d5e0; }
+        .center-content .layui-form-item { display: flex; align-items: center; margin-bottom: 16px; padding: 10px 0; border-bottom: 1px solid #f5d5e0; }
+        .center-content .layui-form-label { width: 100px; padding: 0 12px 0 0; font-size: 15px; color: #666; text-align: right; flex-shrink: 0; }
+        .center-content .layui-input-block { margin: 0; flex: 1; }
+        .center-content .layui-input, .center-content select { padding: 0 14px; height: 42px; font-size: 15px; color: #333; border-radius: 8px; border: 1px solid #f5d5e0; background-color: #fff; transition: all 0.3s; }
+        .center-content .layui-input:focus { border-color: #e8849b; box-shadow: 0 0 0 3px rgba(232,132,155,0.1); }
+        .avatar-section { display: flex; align-items: center; gap: 16px; }
+        .avatar-section img { width: 80px; height: 80px; border-radius: 50%; border: 3px solid #f5d5e0; object-fit: cover; box-shadow: 0 2px 8px rgba(232,132,155,0.2); }
+        .btn-primary { padding: 0 24px; height: 42px; background: linear-gradient(135deg, #e8849b, #d4738a); color: white; border: none; border-radius: 20px; font-size: 15px; cursor: pointer; }
+        .btn-outline { padding: 0 24px; height: 42px; background: white; color: #e8849b; border: 2px solid #e8849b; border-radius: 20px; font-size: 15px; cursor: pointer; }
+        .btn-upload { padding: 0 16px; height: 36px; background: #f5d5e0; color: #e8849b; border: none; border-radius: 18px; font-size: 13px; cursor: pointer; }
+        .btn-actions { display: flex; gap: 12px; justify-content: center; margin-top: 24px; padding-top: 20px; border-top: 1px solid #f5d5e0; }
+        .money-display { display: flex; align-items: center; gap: 12px; }
+        .money-display .amount { font-size: 20px; font-weight: 700; color: #e8849b; }
+        @media (max-width: 768px) { .center-body { flex-direction: column; } .center-sidebar { width: 100%; } }
+    </style>
+</head>
+<body>
+<div id="app" class="center-page">
+    <div class="center-header"><h2>个人中心</h2><p>USER CENTER</p></div>
+    <div class="center-body">
+        <div class="center-sidebar">
+            <div class="sidebar-title">菜单导航</div>
+            <ul class="layui-nav layui-nav-tree">
+                <li v-for="(item,index) in centerMenu" :key="index" class="layui-nav-item" :class="index===0 ? 'layui-this' : ''">
+                    <a :href="'javascript:navToPage(\'' + item.url + '\')'">{{ item.name }}</a>
+                </li>
+            </ul>
+        </div>
+        <div class="center-content">
+            <div class="section-title">基本信息</div>
+            <form class="layui-form" lay-filter="myForm">
+                <input type="hidden" name="id" id="id" />
+                <div class="layui-form-item"><label class="layui-form-label">用户名</label><div class="layui-input-block"><input type="text" name="yonghuming" id="yonghuming" placeholder="请输入用户名" autocomplete="off" class="layui-input"></div></div>
+                <div class="layui-form-item"><label class="layui-form-label">密码</label><div class="layui-input-block"><input type="password" name="mima" id="mima" placeholder="请输入密码" autocomplete="off" class="layui-input"></div></div>
+                <div class="layui-form-item"><label class="layui-form-label">姓名</label><div class="layui-input-block"><input type="text" name="xingming" id="xingming" placeholder="请输入姓名" autocomplete="off" class="layui-input"></div></div>
+                <div class="layui-form-item"><label class="layui-form-label">头像</label><div class="layui-input-block"><div class="avatar-section"><img id="touxiangImg" src="../../img/avator.png" alt="头像"><input type="hidden" id="touxiang" name="touxiang" /><button type="button" class="btn-upload" id="touxiangUpload"><i class="layui-icon">&#xe67c;</i> 上传头像</button></div></div></div>
+                <div class="layui-form-item"><label class="layui-form-label">性别</label><div class="layui-input-block"><select name="xingbie" id="xingbie"><option value="">请选择</option><option v-for="(item,index) in xingbie" :key="index" :value="item">{{ item }}</option></select></div></div>
+                <div class="layui-form-item"><label class="layui-form-label">联系电话</label><div class="layui-input-block"><input type="text" name="lianxidianhua" id="lianxidianhua" placeholder="请输入联系电话" autocomplete="off" class="layui-input"></div></div>
+                <div class="layui-form-item"><label class="layui-form-label">余额</label><div class="layui-input-block"><div class="money-display"><span class="amount">¥<span id="moneyDisplay">0.00</span></span></div><input type="hidden" name="money" id="money" /></div></div>
+                <div class="btn-actions"><button class="btn-primary" lay-submit lay-filter="*">更新信息</button><button class="btn-outline" @click="logout" type="button">退出登录</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+<script src="../../layui/layui.js"></script>
+<script src="../../js/vue.js"></script>
+<script src="../../js/config.js"></script>
+<script src="../../modules/config.js"></script>
+<script src="../../js/utils.js"></script>
+<script src="../../js/validate.js"></script>
+<script src="/wangshangchaoshi/js/flower-login.js"></script>
+<script>
+    var API_BASE = '/wangshangchaoshi';
+    var fallbackCenterMenu = [
+        { name: '个人中心', url: './pages/yonghu/center.html' },
+        { name: '我的订单', url: '/wangshangchaoshi/orders.html' },
+        { name: '花卉社区', url: '/wangshangchaoshi/flower-community.html' }
+    ];
+    var menuSource = (typeof centerMenu !== 'undefined' && centerMenu && centerMenu.length) ? centerMenu : fallbackCenterMenu;
+    function navToPage(url) {
+        try {
+            if (typeof navPage === 'function') { navPage(url); return; }
+            if (window.top !== window.self && typeof window.top.navPage === 'function') { window.top.navPage(url); return; }
+        } catch (e) {}
+        window.location.href = url;
+    }
+    function goFrontHome() { navToPage('/wangshangchaoshi/front/front/index.html?page=/wangshangchaoshi/front/front/pages/home/home.html'); }
+    var vue = new Vue({
+        el: '#app',
+        data: { xingbie: ['男', '女'], centerMenu: menuSource },
+        updated: function() { layui.form.render(null, 'myForm'); },
+        methods: {
+            navToPage: function(url) { navToPage(url); },
+            logout: function() { if (typeof FlowerApp !== 'undefined') { FlowerApp.logout(); } goFrontHome(); }
+        }
+    });
+    layui.use(['layer', 'jquery', 'form', 'upload'], function() {
+        var layer = layui.layer;
+        var jquery = layui.jquery;
+        var form = layui.form;
+        var upload = layui.upload;
+        var baseurl = (typeof http !== 'undefined' && http.baseurl) ? http.baseurl : (window.location.protocol + '//' + window.location.host + '/wangshangchaoshi/');
+
+        function loadSession() {
+            if (typeof FlowerApp === 'undefined') {
+                layer.msg('登录模块加载失败', { time: 2000, icon: 5 });
+                return;
+            }
+            FlowerApp.syncFromStorage();
+            FlowerApp.fetchJson(API_BASE + '/yonghu/session', { headers: getAuthHeaders() }).then(function(resp) {
+                if (!resp || resp.code !== 0 || !resp.data) {
+                    layer.msg('用户信息加载失败，请重新登录', { time: 2000, icon: 5 });
+                    return;
+                }
+                form.val('myForm', resp.data);
+                jquery('#touxiangImg').attr('src', resp.data.touxiang || '../../img/avator.png');
+                jquery('#moneyDisplay').text((Number(resp.data.money || 0)).toFixed(2));
+            }).catch(function() {
+                layer.msg('用户信息加载失败', { time: 2000, icon: 5 });
+            });
+        }
+
+        upload.render({
+            elem: '#touxiangUpload',
+            url: baseurl + 'file/upload',
+            headers: getAuthHeaders(),
+            accept: 'images',
+            before: function() { layer.load(1, { shade: [0.1, '#fff'] }); },
+            done: function(res) {
+                layer.closeAll('loading');
+                if (res.code === 0) {
+                    var url = baseurl + 'upload/' + res.file;
+                    jquery('#touxiang').val(url);
+                    jquery('#touxiangImg').attr('src', url);
+                    layer.msg('上传成功', { time: 2000, icon: 6 });
+                } else {
+                    layer.msg(res.msg || '上传失败', { time: 2000, icon: 5 });
+                }
+            },
+            error: function() {
+                layer.closeAll('loading');
+                layer.msg('上传接口异常', { time: 2000, icon: 5 });
+            }
+        });
+
+        if (typeof requireLogin !== 'function') {
+            layer.msg('登录模块加载失败', { time: 2000, icon: 5 });
+            return;
+        }
+        requireLogin(loadSession);
+
+        form.on('submit(*)', function(formEvent) {
+            var data = formEvent.field;
+            if (!data.yonghuming) { layer.msg('用户名不能为空', { time: 2000, icon: 5 }); return false; }
+            if (!data.mima) { layer.msg('密码不能为空', { time: 2000, icon: 5 }); return false; }
+            if (data.lianxidianhua && !isMobile(data.lianxidianhua)) { layer.msg('联系电话格式不正确', { time: 2000, icon: 5 }); return false; }
+            FlowerApp.syncFromStorage();
+            FlowerApp.fetchJson(API_BASE + '/yonghu/update', {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify(data)
+            }).then(function(res) {
+                if (res.code === 0) {
+                    layer.msg('修改成功', { time: 2000, icon: 6 }, function() { loadSession(); });
+                } else {
+                    layer.msg(res.msg || '保存失败', { time: 2000, icon: 5 });
+                }
+            }).catch(function() {
+                layer.msg('保存失败，请稍后重试', { time: 2000, icon: 5 });
+            });
+            return false;
+        });
+    });
+</script>
+</body>
+</html>

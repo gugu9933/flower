@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>花卉排行</title>
+    <link rel="stylesheet" href="/wangshangchaoshi/css/flower-style.css">
+    <style>
+        .rank-page { max-width: 1200px; margin: 0 auto; padding: 24px; }
+        .page-header { margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid var(--primary-light); }
+        .page-header h2 { margin: 0 0 8px; color: var(--primary); }
+        .page-header p { margin: 0; color: var(--text-light); }
+        .rank-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+        .tab { padding: 8px 16px; border-radius: 20px; background: #fff; border: 1px solid var(--border); cursor: pointer; }
+        .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .rank-top3 { display: flex; gap: 18px; justify-content: center; align-items: flex-end; margin-bottom: 28px; }
+        .top-item { width: 200px; text-align: center; background: #fff; border-radius: 20px; padding: 18px 14px; box-shadow: var(--shadow); cursor: pointer; }
+        .top-item img { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; }
+        .top-item.gold img { width: 118px; height: 118px; }
+        .medal { font-size: 32px; margin-bottom: 8px; }
+        .top-item .name { font-size: 18px; margin: 10px 0 4px; }
+        .top-item .score { color: var(--primary); font-weight: 700; }
+        .rank-list { display: flex; flex-direction: column; gap: 14px; }
+        .rank-item { display: grid; grid-template-columns: 56px 72px 1fr 110px 190px; gap: 14px; align-items: center; background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: var(--shadow); cursor: pointer; }
+        .rank-number { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; background: #f2f2f2; }
+        .rank-item img { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; }
+        .item-name { font-size: 17px; font-weight: 600; color: var(--text); }
+        .item-desc { color: var(--text-light); line-height: 1.65; }
+        .item-score { text-align: center; }
+        .score-val { font-size: 24px; font-weight: 700; color: var(--primary); }
+        .item-actions { display: flex; gap: 8px; justify-content: flex-end; }
+        .btn { border: none; border-radius: 20px; padding: 8px 14px; cursor: pointer; }
+        .btn-vote { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+        .btn-vote.voted, .btn-vote:hover { background: var(--primary); color: #fff; }
+        .btn-add { background: var(--primary); color: #fff; }
+        .loading, .empty { text-align: center; color: var(--text-light); padding: 48px 12px; }
+        @media (max-width: 900px) { .rank-top3 { flex-direction: column; align-items: stretch; } .top-item { width: auto; } .rank-item { grid-template-columns: 48px 60px 1fr; } .item-score, .item-actions { grid-column: 1 / -1; } .item-actions { justify-content: flex-start; } }
+    </style>
+</head>
+<body>
+<script>
+(function() {
+    if (window.top === window.self) {
+        window.location.replace('/wangshangchaoshi/front/front/index.html?page=' + encodeURIComponent(location.pathname + location.search));
+    }
+})();
+</script>
+<div class="rank-page">
+    <div class="page-header"><h2>花卉排行</h2><p>综合热度、评分与投票结果，展示受欢迎的花卉内容。</p></div>
+    <div class="rank-tabs"><span class="tab active" data-rank="hot" onclick="switchRank('hot')">热门榜</span><span class="tab" data-rank="weekly" onclick="switchRank('weekly')">本周榜</span><span class="tab" data-rank="new" onclick="switchRank('new')">新品榜</span><span class="tab" data-rank="rating" onclick="switchRank('rating')">高分榜</span><span class="tab" data-rank="season" onclick="switchRank('season')">当季推荐</span></div>
+    <div class="rank-top3" id="rankTop3"><p class="loading">正在加载花卉排行...</p></div>
+    <div class="rank-list" id="rankList"><p class="loading">正在加载花卉排行...</p></div>
+</div>
+<script src="/wangshangchaoshi/js/flower-login.js"></script>
+<script src="/wangshangchaoshi/js/nav-helper.js"></script>
+<script src="/wangshangchaoshi/js/flower-image-resolver.js"></script>
+<script>
+var API_BASE = '/wangshangchaoshi';
+var FALLBACK_IMAGE = '/wangshangchaoshi/upload/real/rose/rose-1.jpg';
+var currentRank = 'hot';
+var rankData = {};
+var votedIds = {};
+function getStars(rating) { var value = Math.max(1, Math.min(5, Math.round(Number(rating || 0)))); return new Array(value + 1).join('★'); }
+function normalizeRankItem(item, index) {
+    var name = item.flowerName || item.name || ('花卉 ' + (index + 1));
+    var category = item.category || name;
+    var desc = item.description || item.desc || (name + ' 当前在榜，适合浏览详情与选购。');
+    return { id: item.flowerId || item.id || index + 1, name: name, category: category, desc: desc, score: Number(item.score || (98 - index * 1.5)).toFixed(1), rating: Number(item.rating || item.score || 4.7).toFixed(1), votes: Number(item.voteCount || item.votes || (1600 - index * 110)), image: resolveFlowerImage({ id: item.flowerId || item.id || index + 1, flowerName: name, category: category, image: item.image || item.tupian, summary: desc }) || FALLBACK_IMAGE, voted: !!votedIds[item.flowerId || item.id || index + 1] };
+}
+function renderTop3(list) {
+    if (list.length < 3) { document.getElementById('rankTop3').innerHTML = '<p class="empty">当前排行数据不足。</p>'; return; }
+    var medals = ['gold', 'silver', 'bronze'];
+    var icons = ['🥇', '🥈', '🥉'];
+    var order = [1, 0, 2];
+    document.getElementById('rankTop3').innerHTML = order.map(function(position) { var item = list[position]; return '<div class="top-item ' + medals[position] + '" onclick="goToFlower(' + item.id + ')"><div class="medal">' + icons[position] + '</div><img src="' + item.image + '" alt="' + item.name + '" onerror="this.onerror=null;this.src=\'' + FALLBACK_IMAGE + '\'"><div class="name">' + item.name + '</div><div>' + getStars(item.rating) + '</div><div class="score">综合分 ' + item.score + '</div></div>'; }).join('');
+}
+function renderList(list) {
+    if (!list.length) { document.getElementById('rankList').innerHTML = '<p class="empty">暂无排行数据。</p>'; return; }
+    document.getElementById('rankList').innerHTML = list.map(function(item, index) { var safeName = String(item.name).replace(/'/g, "\\'"); var safeImage = String(item.image).replace(/'/g, "\\'"); return '<div class="rank-item" onclick="goToFlower(' + item.id + ')"><div class="rank-number">' + (index + 1) + '</div><img src="' + item.image + '" alt="' + item.name + '" onerror="this.onerror=null;this.src=\'' + FALLBACK_IMAGE + '\'"><div><div class="item-name">' + item.name + '</div><div class="item-desc">' + item.desc + '</div><div>' + getStars(item.rating) + ' ' + item.rating + '</div></div><div class="item-score"><div class="score-val">' + item.score + '</div><div>综合分</div></div><div class="item-actions" onclick="event.stopPropagation();"><button class="btn btn-vote' + (item.voted ? ' voted' : '') + '" onclick="voteFlower(' + item.id + ')">点赞 ' + item.votes + '</button><button class="btn btn-add" onclick="addToCartRank(' + item.id + ',\'' + safeName + '\',\'' + safeImage + '\')">加入购物车</button></div></div>'; }).join('');
+}
+function renderRank() { var list = rankData[currentRank] || []; renderTop3(list); renderList(list); }
+async function loadRankData() {
+    document.getElementById('rankTop3').innerHTML = '<p class="loading">正在加载花卉排行...</p>';
+    document.getElementById('rankList').innerHTML = '<p class="loading">正在加载花卉排行...</p>';
+    try {
+        var resp = await fetch(API_BASE + '/flower_rank/list?type=' + encodeURIComponent(currentRank));
+        var result = await resp.json();
+        if (result.code === 0 && result.data) rankData[currentRank] = (result.data.list || result.data.records || []).map(normalizeRankItem);
+    } catch (e) {}
+    renderRank();
+}
+function switchRank(type) { currentRank = type; document.querySelectorAll('.tab').forEach(function(tab) { tab.classList.toggle('active', tab.getAttribute('data-rank') === type); }); loadRankData(); }
+async function voteFlower(id) {
+    try { await FlowerApp.fetchJson(API_BASE + '/flower_rank/vote', { method: 'POST', headers: getAuthHeaders(), body: JSON.stringify({ id: id }) }); } catch (e) {}
+    votedIds[id] = true;
+    loadRankData();
+}
+function goToFlower(id) { goPage('/wangshangchaoshi/flower-wiki.html?flowerId=' + encodeURIComponent(id)); }
+function addToCartRank(id, name, image) { addToCartFlower(id, name, image, 0); }
+loadRankData();
+</script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AI 花卉生图</title>
+    <link rel="stylesheet" href="/wangshangchaoshi/css/flower-style.css">
+    <style>
+        .gen-page { max-width: 1100px; margin: 0 auto; padding: 24px; }
+        .page-header { border-bottom: 2px solid var(--primary-light); margin-bottom: 24px; }
+        .page-header h2 { color: var(--primary); font-size: 24px; margin-bottom: 8px; }
+        .page-header p { color: var(--text-light); }
+        .gen-container { display: flex; gap: 24px; }
+        .gen-input { width: 360px; flex-shrink: 0; }
+        .input-card, .image-card { background: var(--bg-card); border-radius: var(--radius); box-shadow: var(--shadow); }
+        .input-card { padding: 20px; }
+        .input-card h3, .gen-result h3 { color: var(--primary); margin-bottom: 16px; font-size: 16px; }
+        .input-card label { display: block; margin: 12px 0 6px; color: var(--text-light); font-size: 13px; }
+        .input-card textarea, .input-card select { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 14px; outline: none; }
+        .input-card textarea { min-height: 110px; resize: vertical; }
+        .btn-generate { width: 100%; margin-top: 16px; padding: 12px; border: none; border-radius: 24px; background: linear-gradient(135deg, var(--primary), #d4738a); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+        .btn-generate:disabled { opacity: .65; cursor: not-allowed; }
+        .gen-tips { margin-top: 16px; padding: 16px; background: var(--primary-light); border-radius: var(--radius); color: var(--primary); line-height: 1.7; font-size: 13px; }
+        .gen-result { flex: 1; }
+        .image-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        .image-card { overflow: hidden; }
+        .image-card img { display: block; width: 100%; height: 280px; object-fit: cover; }
+        .img-info { padding: 12px 14px 6px; color: var(--text-light); font-size: 13px; }
+        .img-actions { display: flex; gap: 8px; padding: 0 14px 14px; }
+        .img-actions button { flex: 1; padding: 8px 10px; border-radius: 16px; border: 1px solid var(--primary); background: #fff; color: var(--primary); cursor: pointer; }
+        .loading-gen, .empty-gen { text-align: center; color: var(--text-light); padding: 56px 16px; }
+        .empty-gen .icon { font-size: 56px; margin-bottom: 12px; }
+        @media (max-width: 768px) {
+            .gen-container { flex-direction: column; }
+            .gen-input { width: 100%; }
+            .image-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<script>
+(function() {
+    if (window.top === window.self) {
+        window.location.replace('/wangshangchaoshi/front/front/index.html?page=' + encodeURIComponent(location.pathname + location.search));
+    }
+})();
+</script>
+<div class="gen-page">
+    <div class="page-header">
+        <h2>AI 花卉生图</h2>
+        <p>输入花卉主题、风格和尺寸，生成适合鲜花展示、海报或灵感参考的图片。</p>
+    </div>
+    <div class="gen-container">
+        <div class="gen-input">
+            <div class="input-card">
+                <h3>生成参数</h3>
+                <label>图片描述</label>
+                <textarea id="genPrompt" placeholder="例如：一束晨光中的粉色玫瑰花束，法式包装，清新自然，适合送礼海报"></textarea>
+                <label>风格</label>
+                <select id="genStyle">
+                    <option value="自然写实">自然写实</option>
+                    <option value="法式花艺">法式花艺</option>
+                    <option value="清新插画">清新插画</option>
+                    <option value="高级海报">高级海报</option>
+                    <option value="礼盒陈列">礼盒陈列</option>
+                </select>
+                <label>尺寸</label>
+                <select id="genSize">
+                    <option value="1024x1024">方图 (1024x1024)</option>
+                    <option value="720x1280">竖图 (720x1280)</option>
+                    <option value="1280x720">横图 (1280x720)</option>
+                </select>
+                <button class="btn-generate" id="btnGenerate" onclick="generateImage()">开始生成</button>
+            </div>
+            <div class="gen-tips">
+                建议描述中明确花材、色调、包装和用途，例如“向日葵毕业花束”“奶油色郁金香海报”“玫瑰礼盒近景”，能得到更稳定的结果。
+            </div>
+        </div>
+        <div class="gen-result">
+            <h3>生成结果</h3>
+            <div class="image-grid" id="imageGrid">
+                <div class="empty-gen">
+                    <div class="icon">🌸</div>
+                    <div>填写描述后即可生成花卉图片。</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="/wangshangchaoshi/js/flower-login.js"></script>
+<script src="/wangshangchaoshi/js/nav-helper.js"></script>
+<script>
+var API_BASE = '/wangshangchaoshi';
+var sampleImages = [
+    API_BASE + '/upload/real/rose/rose-1.jpg',
+    API_BASE + '/upload/real/rose/rose-5.jpg',
+    API_BASE + '/upload/real/sunflower/sunflower-1.jpg',
+    API_BASE + '/upload/real/sunflower/sunflower-4.jpg',
+    API_BASE + '/upload/real/tulip/tulip-1.jpg',
+    API_BASE + '/upload/real/tulip/tulip-5.jpg',
+    API_BASE + '/upload/real/daisy/daisy-1.jpg',
+    API_BASE + '/upload/real/daisy/daisy-6.jpg',
+    API_BASE + '/upload/real/dandelion/dandelion-1.jpg',
+    API_BASE + '/upload/real/dandelion/dandelion-5.jpg'
+];
+function $(id) { return document.getElementById(id); }
+function shuffle(list) { return list.slice().sort(function() { return 0.5 - Math.random(); }); }
+async function generateImage() {
+    var prompt = $('genPrompt').value.trim();
+    if (!prompt) {
+        alert('请输入图片描述。');
+        return;
+    }
+    var btn = $('btnGenerate');
+    btn.disabled = true;
+    btn.textContent = '生成中...';
+    $('imageGrid').innerHTML = '<div class="loading-gen">AI 正在生成花卉图片，请稍候...</div>';
+    try {
+        var resp = await fetch(API_BASE + '/api/bailian/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                prompt: prompt,
+                style: $('genStyle').value,
+                size: $('genSize').value
+            })
+        });
+        var result = await resp.json();
+        if (result.code === 0 && result.data) {
+            renderImages(result.data.images || [], result.data.message || 'AI 生成结果');
+        } else {
+            renderImages(shuffle(sampleImages).slice(0, 2), '当前接口未返回正式结果，已展示花卉示例图。');
+        }
+    } catch (e) {
+        renderImages(shuffle(sampleImages).slice(0, 2), '生成接口暂不可用，已展示花卉示例图。');
+    }
+    btn.disabled = false;
+    btn.textContent = '开始生成';
+}
+function renderImages(images, note) {
+    if (!images || !images.length) {
+        $('imageGrid').innerHTML = '<div class="empty-gen"><div class="icon">🌸</div><div>暂未生成图片。</div></div>';
+        return;
+    }
+    var html = '';
+    images.forEach(function(img, index) {
+        html += '<div class="image-card">' +
+            '<img src="' + img + '" alt="AI 花卉图 ' + (index + 1) + '" onerror="this.onerror=null;this.src=\'' + API_BASE + '/upload/real/rose/rose-1.jpg\'">' +
+            '<div class="img-info">' + (note || ('AI 花卉图 ' + (index + 1))) + '</div>' +
+            '<div class="img-actions">' +
+            '<button onclick="downloadImage(\'' + img + '\')">下载</button>' +
+            '<button onclick="window.open(\'' + img + '\')">查看大图</button>' +
+            '</div></div>';
+    });
+    $('imageGrid').innerHTML = html;
+}
+function downloadImage(url) {
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'flower_ai_' + Date.now() + '.jpg';
+    a.click();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head lang="en">
+<meta charset="utf-8">
+<title>公告资讯</title>
+<meta name="renderer" content="webkit">
+<meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="../../layui/css/layui.css">
+<link rel="stylesheet" href="../../xznstatic/css/common.css"/>
+<link rel="stylesheet" href="../../xznstatic/css/style.css"/>
+<link rel="stylesheet" href="/wangshangchaoshi/css/flower-style.css">
+<style>
+.news-page { max-width: 1100px; margin: 0 auto; padding: 20px; }
+.news-header { display:flex; justify-content:space-between; align-items:center; padding:18px 22px; margin-bottom:20px; background:linear-gradient(135deg,#e8849b,#d4738a); border-radius:14px; color:#fff; }
+.news-header h2 { margin:0; font-size:24px; }
+.news-list { display:grid; grid-template-columns:repeat(2,1fr); gap:18px; }
+.news-card { background:#fff; border-radius:14px; overflow:hidden; box-shadow:0 4px 18px rgba(0,0,0,0.08); cursor:pointer; display:flex; }
+.news-card img { width:180px; height:180px; object-fit:cover; }
+.news-info { padding:18px; display:flex; flex-direction:column; gap:10px; }
+.news-title { font-size:19px; color:#333; font-weight:700; }
+.news-intro { color:#666; line-height:1.8; flex:1; }
+.news-time { color:#999; font-size:13px; }
+.empty { text-align:center; padding:60px 20px; color:#888; }
+@media (max-width: 900px) { .news-list { grid-template-columns:1fr; } .news-card { flex-direction:column; } .news-card img { width:100%; } }
+</style>
+</head>
+<body>
+<div id="app" class="news-page">
+    <div class="news-header"><h2>公告资讯</h2><div>平台公告 / 鲜花活动 / 使用说明</div></div>
+    <div class="news-list" v-if="dataList.length">
+        <div class="news-card" v-for="(item,index) in dataList" :key="index" @click="jump('../news/detail.html?id='+item.id)">
+            <img :src="item.picture || '/wangshangchaoshi/upload/real/rose/rose-1.jpg'" alt="公告图片">
+            <div class="news-info">
+                <div class="news-title">{{ item.title }}</div>
+                <div class="news-intro">{{ item.introduction || (item.content | newsDesc) }}</div>
+                <div class="news-time">发布时间：{{ item.addtime }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="empty" v-else>暂无公告资讯</div>
+    <div class="pager" id="pager"></div>
+</div>
+<script src="../../layui/layui.js"></script>
+<script src="../../js/vue.js"></script>
+<script src="../../js/config.js"></script>
+<script src="../../modules/config.js"></script>
+<script src="../../js/utils.js"></script>
+<script>
+var vue = new Vue({
+  el: '#app',
+  data: { dataList: [] },
+  filters: {
+    newsDesc: function(val) {
+      if (!val) return '';
+      var text = val.replace(/<[^>]*>/g, '').replace(/undefined/g, '');
+      return text.length > 80 ? text.substring(0, 80) + '...' : text;
+    }
+  },
+  methods: { jump(url) { jump(url); } }
+});
+layui.use(['laypage', 'http'], function() {
+    var laypage = layui.laypage;
+    var http = layui.http;
+    function load(page) {
+        http.request('news/list', 'get', { page: page || 1, limit: 10, sort: 'id' }, function(res) {
+            if (res.code === 0 && res.data) {
+                vue.dataList = res.data.list || [];
+                laypage.render({ elem: 'pager', count: res.data.total || 0, limit: 10, layout: ['prev', 'page', 'next', 'count'], theme: '#e8849b', jump: function(obj, first) { if (!first) load(obj.curr); } });
+            } else {
+                vue.dataList = [];
+            }
+        });
+    }
+    load(1);
+});
+</script>
+</body>
+</html>
